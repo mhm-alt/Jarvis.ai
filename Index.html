@@ -1,0 +1,318 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050a14">
+<title>J.A.R.V.I.S</title>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:#050a14;
+  color:#d9edff;
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+}
+
+header {
+  text-align:center;
+  padding:28px 12px 12px;
+  letter-spacing:5px;
+  color:#53caff;
+  font-size:24px;
+  font-weight:bold;
+}
+
+.status {
+  text-align:center;
+  color:#49d9b0;
+  font-size:12px;
+  letter-spacing:2px;
+}
+
+.orb {
+  width:145px;
+  height:145px;
+  border:2px solid #38bdf8;
+  border-radius:50%;
+  margin:35px auto 20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 0 25px #0284c7,
+             inset 0 0 25px #0284c7;
+  font-size:45px;
+  color:#69d9ff;
+}
+
+.orb.active {
+  animation:pulse 1s infinite alternate;
+}
+
+@keyframes pulse {
+  from { box-shadow:0 0 15px #0284c7; }
+  to { box-shadow:0 0 45px #38bdf8; }
+}
+
+#chat {
+  margin:20px auto;
+  padding:12px;
+  width:92%;
+  max-width:550px;
+  height:260px;
+  overflow-y:auto;
+  border:1px solid #15334a;
+  border-radius:15px;
+  background:#091321;
+}
+
+.msg {
+  padding:11px;
+  margin:9px 0;
+  border-radius:10px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+
+.user {
+  background:#102b43;
+  text-align:right;
+}
+
+.bot {
+  background:#102d32;
+  color:#7cebd2;
+}
+
+.controls {
+  max-width:550px;
+  width:92%;
+  margin:auto;
+}
+
+select,input {
+  width:100%;
+  padding:14px;
+  margin:7px 0;
+  border-radius:10px;
+  border:1px solid #23516d;
+  background:#0c1a2a;
+  color:white;
+  font-size:16px;
+}
+
+.buttons {
+  display:flex;
+  gap:9px;
+  margin-top:8px;
+}
+
+button {
+  border:1px solid #38bdf8;
+  border-radius:12px;
+  background:#102c43;
+  color:#8cddff;
+  padding:14px;
+  font-size:16px;
+  cursor:pointer;
+}
+
+#send { flex:1; }
+#mic { width:58px; font-size:21px; }
+
+.note {
+  text-align:center;
+  color:#7892a8;
+  font-size:12px;
+  padding:20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>J.A.R.V.I.S</header>
+<div class="status" id="status">● SYSTEM ONLINE</div>
+
+<div class="orb" id="orb">J</div>
+
+<div id="chat">
+  <div class="msg bot">
+    Good evening, sir. JARVIS is ready.
+    <br>
+    مساء الخير. أنا جاهز للمساعدة.
+  </div>
+</div>
+
+<div class="controls">
+
+  <select id="language">
+    <option value="en-US">English</option>
+    <option value="ar-SA">العربية</option>
+  </select>
+
+  <input id="message"
+    placeholder="Talk to JARVIS..."
+    autocomplete="off">
+
+  <div class="buttons">
+    <button id="mic" onclick="listen()">🎙</button>
+    <button id="send" onclick="sendMessage()">SEND</button>
+  </div>
+
+</div>
+
+<div class="note">
+  STARK TECHNOLOGIES · JARVIS PROTOTYPE 0.1
+</div>
+
+<script>
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("message");
+const language = document.getElementById("language");
+const statusText = document.getElementById("status");
+const orb = document.getElementById("orb");
+
+function addMessage(text,type) {
+  const div = document.createElement("div");
+  div.className = "msg " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function speak(text,lang) {
+  if (!("speechSynthesis" in window)) {
+    statusText.textContent = "VOICE NOT SUPPORTED";
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = lang || language.value;
+  utterance.rate = 0.95;
+
+  const voices = speechSynthesis.getVoices();
+  const voice = voices.find(v =>
+    v.lang.toLowerCase().startsWith(
+      utterance.lang.slice(0,2).toLowerCase()
+    )
+  );
+
+  if (voice) utterance.voice = voice;
+
+  speechSynthesis.speak(utterance);
+}
+
+function reply(command) {
+  const c = command.toLowerCase();
+  const arabic = /[\u0600-\u06FF]/.test(command);
+  let answer;
+  let voiceLang;
+
+  if (arabic) {
+    voiceLang = "ar-SA";
+
+    if (c.includes("اسمك")) {
+      answer = "أنا جارفس، مساعدك الشخصي.";
+    } else if (c.includes("الوقت") || c.includes("الساعة")) {
+      answer = "الوقت الآن " +
+        new Date().toLocaleTimeString("ar-SA");
+    } else if (c.includes("مرحبا") || c.includes("هلا")) {
+      answer = "أهلاً بك. كيف أستطيع مساعدتك؟";
+    } else if (c.includes("التاريخ")) {
+      answer = "تاريخ اليوم " +
+        new Date().toLocaleDateString("ar-SA");
+    } else {
+      answer = "أنا في نسختي الأولى حالياً. لم تتم إضافة الذكاء الاصطناعي بعد.";
+    }
+
+  } else {
+    voiceLang = "en-US";
+
+    if (c.includes("your name")) {
+      answer = "I am JARVIS, your personal assistant.";
+    } else if (c.includes("time")) {
+      answer = "The time is " +
+        new Date().toLocaleTimeString("en-US");
+    } else if (c.includes("date")) {
+      answer = "Today is " +
+        new Date().toLocaleDateString("en-US");
+    } else if (c.includes("hello") || c.includes("hi")) {
+      answer = "Hello sir. How can I help you?";
+    } else {
+      answer = "I am still learning. My AI brain will be added in the next version.";
+    }
+  }
+
+  addMessage(answer,"bot");
+  speak(answer,voiceLang);
+}
+
+function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text,"user");
+  input.value = "";
+  reply(text);
+}
+
+input.addEventListener("keydown",e => {
+  if (e.key === "Enter") sendMessage();
+});
+
+function listen() {
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    alert(
+      "Voice recognition is not supported here. " +
+      "Use the microphone on your iPhone keyboard to dictate."
+    );
+    input.focus();
+    return;
+  }
+
+  const recognition = new Recognition();
+  recognition.lang = language.value;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    statusText.textContent = "● LISTENING...";
+    orb.classList.add("active");
+  };
+
+  recognition.onresult = event => {
+    input.value = event.results[0][0].transcript;
+    sendMessage();
+  };
+
+  recognition.onerror = () => {
+    statusText.textContent = "● SYSTEM ONLINE";
+  };
+
+  recognition.onend = () => {
+    statusText.textContent = "● SYSTEM ONLINE";
+    orb.classList.remove("active");
+  };
+
+  recognition.start();
+}
+
+if ("speechSynthesis" in window) {
+  speechSynthesis.onvoiceschanged = () => {};
+}
+
+</script>
+</body>
+</html>
